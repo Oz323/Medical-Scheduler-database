@@ -1,0 +1,842 @@
+SQL> 
+SQL> --Osvaldo Herrera
+SQL> --INSY 3304-001
+SQL> --Project 3 txt
+SQL> 
+SQL> 
+SQL> --PART II
+SQL> --1. Change the date format for this session to include the time
+SQL> ALTER SESSION SET nls_date_format='MM/DD/YYYY HH12:MI AM'
+  2  
+SQL> --2. Make sure all column headings show in their entirety and are centered
+SQL> COLUMN 'Patient ID' JUSTIFY CENTER
+SQL> COLUMN 'Patient Name' FORMAT a15 JUSTIFY CENTER
+SQL> COLUMN 'ApptID' JUSTIFY CENTER
+SQL> COLUMN 'Treatment' FORMAT a22 JUSTIFY CENTER
+SQL> COLUMN 'Rate' JUSTIFY CENTER
+SQL> COLUMN 'BlockCode' FORMAT a9 JUSTIFY CENTER
+SQL> COLUMN 'Description' FORMAT a25 JUSTIFY CENTER
+SQL> COLUMN 'Minutes' FORMAT JUSTIFY CENTER
+SP2-0246: Illegal FORMAT string "JUSTIFY"
+SQL> COLUMN 'TreatmentCount' JUSTIFY CENTER
+SQL> COLUMN 'TreatCode' FORMAT a9 JUSTIFY CENTER
+SQL> COLUMN 'TreatDesc' JUSTIFY CENTER
+SQL> COLUMN 'BlockCodeDesc' FORMAT a13 JUSTIFY CENTER
+SQL> COLUMN 'TreatmentCode' FORMAT a13 JUSTIFY CENTER
+SQL> COLUMN 'ApptCount' JUSTIFY CENTER
+SQL> COLUMN 'Date/Time' FORMAT a19 JUSTIFY CENTER
+SQL> COLUMN 'Patient' JUSTIFY CENTER
+SQL> COLUMN 'Phone' FORMAT a13 JUSTIFY CENTER
+SQL> COLUMN 'Provider' FORMAT a15 JUSTIFY CENTER
+SQL> COLUMN 'Provider ID' JUSTIFY CENTER
+SQL> COLUMN 'First Name' FORMAT a15 JUSTIFY CENTER
+SQL> COLUMN 'Last Name' FORMAT a15 JUSTIFY CENTER
+SQL> COLUMN 'Appt Count' JUSTIFY CENTER
+SQL> COLUMN 'Name' FORMAT a15 JUSTIFY CENTER
+SQL> COLUMN 'Total Charges' FORMAT a13 JUSTIFY CENTER
+SQL> COLUMN 'Treatment Count' JUSTIFY CENTER
+SQL> COLUMN 'Total Charge' FORMAT a12 JUSTIFY CENTER
+SQL> COLUMN 'Block_Code' FORMAT a10 JUSTIFY CENTER
+SQL> COLUMN 'Treatment_Code' FORMAT a14 JUSTIFY CENTER
+SQL> COLUMN 'Treatment_Desc' FORMAT a25 JUSTIFY CENTER
+SQL> 
+SQL> 
+SQL> --3. Minimize column wrapping by increasing the line size
+SQL> SET LINE SIZE 200
+SP2-0268: linesize option not a valid number
+SQL> 
+SQL> --5. Update table content
+SQL> UPDATE TREATMENT_oxh
+  2  	 SET TreatmentDesc = 'Cortizone Injection 2'
+  3  	 WHERE TreatmentCode = 'CI2';
+
+1 row updated.
+
+SQL> 
+SQL> UPDATE APPOINTMENT_oxh
+  2  	 SET ApptStatusCode = 'CN'
+  3  	 WHERE ApptID = 109;
+
+1 row updated.
+
+SQL> 
+SQL> UPDATE APPOINTMENT_oxh
+  2  	 SET ApptStatusCode = 'CM', PMTSTATUS = 'PD'
+  3  	 WHERE ApptID = 107;
+
+1 row updated.
+
+SQL> 
+SQL> INSERT INTO APPOINTMENT_oxh
+  2  VALUES (
+  3  	 (SELECT MAX(ApptID) + 1 FROM APPOINTMENT_oxh),
+  4  	 TO_DATE('02/21/2024 10:00 AM', 'MM/DD/YYYY HH12:MI AM'), 105, 'I', 323, 3, 'NC', 'NP'
+  5  )
+  6  
+SQL> INSERT INTO APPTDETAIL_oxh
+  2  VALUES(
+  3  	 (SELECT MAX(ApptID) FROM APPOINTMENT_oxh), 'PT60'
+  4  );
+
+1 row created.
+
+SQL> 
+SQL> INSERT INTO APPOINTMENT_oxh
+  2  VALUES(
+  3  	 (SELECT MAX(ApptID) + 1 FROM APPOINTMENT_oxh),
+  4  	 TO_DATE('02/22/2024 10:00 AM', 'MM/DD/YYYY HH12:MI AM'), 15, 'SP', NULL, 2, 'NC', 'NP'
+  5  )
+  6  
+SQL> INSERT INTO APPTDETAIL_oxh
+  2  VALUES(
+  3  	 (SELECT MAX(ApptID) FROM APPOINTMENT_oxh), 'PSF'
+  4  );
+
+1 row created.
+
+SQL> 
+SQL> UPDATE PATIENT_oxh
+  2  	 SET PatientPhone = '469-555-8918'
+  3  	 WHERE PatientID = 15;
+
+1 row updated.
+
+SQL> 
+SQL> COMMIT;
+
+Commit complete.
+
+SQL> 
+SQL> --PART III
+SQL> 
+SQL> --1. List the patient ID, first name and last name for all patients. Combine the first and last name into
+SQL> --one column (include a space between them). Sort by last name in ascending order, and use the
+SQL> --following column headings: Patient ID, Patient Name
+SQL> SELECT
+  2  	 PatientID AS "Patient ID",
+  3  	 (FirstName || ' ' || "Last Name") AS "Patient Name"
+  4  FROM
+  5  	 PATIENT_oxh
+  6  ORDER BY
+  7  	 "Last Name" ASC;
+    "Last Name" ASC
+    *
+ERROR at line 7:
+ORA-00904: "Last Name": invalid identifier 
+
+
+SQL> 
+SQL> --2. List the appointment ID, treatment desc, and rate for the treatment with the highest rate in
+SQL> --appointment 111. Show the rate formatted as currency, and use the following column headings:
+SQL> --ApptID, Treatment, Rate
+SQL> SELECT
+  2  	 ad.ApptID AS "ApptID",
+  3  	 t.TreatmentDesc AS "Treatment",
+  4  	 TO_CHAR(TreatmentRate, '$999,999.99') AS "Rate"
+  5  FROM
+  6  	 APPTDETAIL_oxh ad
+  7  JOIN
+  8  	 TREATMENT_oxh t ON ad.TreatmentCode = t.TreatmentCode
+  9  WHERE
+ 10  	 ad.ApptID = 111
+ 11  	 AND TreatmentRate = (
+ 12  	     SELECT MAX(TreatmentRate)
+ 13  	     FROM APPTDETAIL_oxh ad1
+ 14  	     JOIN TREATMENT_oxh t1 ON ad1.TreatmentCode = t1.TreatmentCode
+ 15  	     WHERE ad1.ApptID = 111
+ 16  	 );
+
+  ApptID         Treatment            Rate                                      
+---------- ---------------------- ------------                                  
+       111 X-Ray                       $250.00                                  
+
+SQL> 
+SQL> --3. List the block code, block description, block minutes, and the count of treatment codes associated
+SQL> --with each block code. Sort by treatment code count in ascending order. Use the following column
+SQL> --headings: BlockCode, Description, Minutes, TreatmentCount.
+SQL> SELECT
+  2  	 b.BlockCode AS "BlockCode",
+  3  	 b.BlockDesc AS "Description",
+  4  	 b.BlockMinutes AS "Minutes",
+  5  	 COUNT(t.TreatmentCode) AS "TreatmentCount"
+  6  FROM
+  7  	 BLOCKCODE_oxh b
+  8  LEFT JOIN
+  9  	 TREATMENT_oxh t ON b.BlockCode = t.BlockCode
+ 10  GROUP BY
+ 11  	 b.BlockCode, b.BlockDesc, b.BlockMinutes
+ 12  ORDER BY
+ 13  	 "TreatmentCount" ASC;
+
+BlockCode        Description           Minutes TreatmentCount                   
+--------- ------------------------- ---------- --------------                   
+L4        Level 4                           60              1                   
+L3        Level 3                           30              1                   
+L1        Level 1                           15              4                   
+L2        Level 2                           20              5                   
+
+SQL> 
+SQL> --4. List the appointment ID, treatment code, treatment description, block code, block code description,
+SQL> --block minutes, and treatment rate for the treatment code(s) with the highest rate in each
+SQL> --appointment. Use the following column headings: ApptID, TreatCode, TreatDesc, BlockCode,
+SQL> --BlockCodeDesc, Minutes, Rate
+SQL> SELECT
+  2  	 ad.ApptID AS "ApptID",
+  3  	 ad.TreatmentCode AS "TreatCode",
+  4  	 t.TreatmentDesc AS "TreatDesc",
+  5  	 bc.BlockCode AS "BlockCode",
+  6  	 bc.BlockDesc AS "BlockCodeDesc",
+  7  	 bc.BlockMinutes AS "Minutes",
+  8  	 TO_CHAR(TreatmentRate, '$999,999.99') AS "Total Charge"
+  9  FROM
+ 10  	 APPTDETAIL_oxh ad
+ 11  JOIN
+ 12  	 TREATMENT_oxh t ON ad.TreatmentCode = t.TreatmentCode
+ 13  JOIN
+ 14  	 BLOCKCODE_oxh bc ON t.BlockCode = bc.BlockCode
+ 15  WHERE
+ 16  	 ad.ApptID IN (
+ 17  	     SELECT
+ 18  		 ApptID
+ 19  	     FROM
+ 20  		 APPTDETAIL_oxh ad1
+ 21  	     JOIN
+ 22  		 TREATMENT_oxh t1 ON ad1.TreatmentCode = t1.TreatmentCode
+ 23  	     WHERE
+ 24  		 ad1.ApptID = ad.ApptID
+ 25  	     AND
+ 26  		 TreatmentRate = (
+ 27  		     SELECT MAX(TreatmentRate)
+ 28  		     FROM TREATMENT_oxh t2
+ 29  		     WHERE t2.BlockCode = t1.BlockCode
+ 30  		 )
+ 31  	 )
+ 32  ORDER BY
+ 33  	 ad.ApptID;
+
+  ApptID   TreatCode         TreatDesc         BlockCode BlockCodeDesc          
+---------- --------- ------------------------- --------- -------------          
+   Minutes Total Charge                                                         
+---------- ------------                                                         
+       101 GBP       General Back Pain         L2        Level 2                
+        20       $60.00                                                         
+                                                                                
+       101 NP        New Patient               L1        Level 1                
+        15       $45.00                                                         
+                                                                                
+       101 XR        X-Ray                     L2        Level 2                
+        20      $250.00                                                         
+                                                                                
+
+  ApptID   TreatCode         TreatDesc         BlockCode BlockCodeDesc          
+---------- --------- ------------------------- --------- -------------          
+   Minutes Total Charge                                                         
+---------- ------------                                                         
+       104 PT30      Physical Therapy 30       L3        Level 3                
+        30       $60.00                                                         
+                                                                                
+       106 PT60      Physical Therapy 60       L4        Level 4                
+        60      $110.00                                                         
+                                                                                
+       107 PT30      Physical Therapy 30       L3        Level 3                
+        30       $60.00                                                         
+                                                                                
+
+  ApptID   TreatCode         TreatDesc         BlockCode BlockCodeDesc          
+---------- --------- ------------------------- --------- -------------          
+   Minutes Total Charge                                                         
+---------- ------------                                                         
+       110 PT60      Physical Therapy 60       L4        Level 4                
+        60      $110.00                                                         
+                                                                                
+       111 HP        Hip Pain                  L2        Level 2                
+        20       $60.00                                                         
+                                                                                
+       111 NP        New Patient               L1        Level 1                
+        15       $45.00                                                         
+                                                                                
+
+  ApptID   TreatCode         TreatDesc         BlockCode BlockCodeDesc          
+---------- --------- ------------------------- --------- -------------          
+   Minutes Total Charge                                                         
+---------- ------------                                                         
+       111 XR        X-Ray                     L2        Level 2                
+        20      $250.00                                                         
+                                                                                
+       112 CI2       Cortizone Injection 2     L1        Level 1                
+        15      $100.00                                                         
+                                                                                
+       112 HP        Hip Pain                  L2        Level 2                
+        20       $60.00                                                         
+                                                                                
+
+  ApptID   TreatCode         TreatDesc         BlockCode BlockCodeDesc          
+---------- --------- ------------------------- --------- -------------          
+   Minutes Total Charge                                                         
+---------- ------------                                                         
+       112 NP        New Patient               L1        Level 1                
+        15       $45.00                                                         
+                                                                                
+       112 PSF       Post-Surgery Follow Up    L1        Level 1                
+        15       $30.00                                                         
+                                                                                
+       112 PT60      Physical Therapy 60       L4        Level 4                
+        60      $110.00                                                         
+                                                                                
+
+15 rows selected.
+
+SQL> 
+SQL> --5. List the treatment code, treatment description, and count of appointments for each treatment code.
+SQL> --Use the following column headings: TreatmentCode, Description, ApptCount
+SQL> SELECT
+  2  	 t.TreatmentCode AS "TreatmentCode",
+  3  	 t.TreatmentDesc AS "Description",
+  4  	 COUNT(ad.ApptID) AS "ApptCount"
+  5  FROM
+  6  	 TREATMENT_oxh t
+  7  JOIN
+  8  	 APPTDETAIL_oxh ad ON t.TreatmentCode = ad.TreatmentCode
+  9  GROUP BY
+ 10  	 t.TreatmentCode, t.TreatmentDesc
+ 11  ORDER BY
+ 12  	 "ApptCount" DESC;
+
+TreatmentCode        Description        ApptCount                               
+------------- ------------------------- ----------                              
+NP            New Patient                        4                              
+PSF           Post-Surgery Follow Up             4                              
+SR            Suture Removal                     3                              
+PT60          Physical Therapy 60                3                              
+PT30          Physical Therapy 30                2                              
+HP            Hip Pain                           2                              
+GBP           General Back Pain                  2                              
+XR            X-Ray                              2                              
+CI2           Cortizone Injection 2              1                              
+
+9 rows selected.
+
+SQL> 
+SQL> --6. For all appointments, list the appointment ID, appointment date and time, patient ID, patient first
+SQL> --and last name (in one column), patient phone number, and provider first and last name (in one
+SQL> --column). Sort by appointment ID in ascending order. Format the date/time with a 2-digit year and a
+SQL> --comma between the date and time (e.g., ‘01/01/24, 10:00AM’). Format the phone number as ‘(###)
+SQL> --###-####’ by using concatenation and the SUBSTR function. Use the following column headings:
+SQL> --ApptID, Date/Time, Patient, Phone, Provider.
+SQL> SELECT
+  2  	 ad.ApptID AS "ApptID",
+  3  	 TO_CHAR(ApptDateTime, 'MM/DD/YY, HH:MIAM') AS "Date/Time",
+  4  	 p.PatientID AS "Patient",
+  5  	 PatientFName || ' ' || PatientLName AS "Patient",
+  6  	 SUBSTR(p.PatientPhone, 1, 3) || '-' || SUBSTR(p.PatientPhone, 4, 3) || '-' || SUBSTR(p.PatientPhone, 7, 4) AS "Phone",
+  7  	 ProviderFName || ' ' || ProviderLName AS "Provider"
+  8  FROM
+  9  	 APPOINTMENT_oxh ad
+ 10  JOIN
+ 11  	 PATIENT_oxh p ON ad.PatientID = p.PatientID
+ 12  JOIN
+ 13  	 PROVIDER_oxh pr ON ad.ProvID = pr.ProvID
+ 14  ORDER BY
+ 15  	 ad.ApptID;
+
+  ApptID        Date/Time       Patient               Patient                   
+---------- ------------------- ---------- -------------------------------       
+    Phone        Provider                                                       
+------------- ---------------                                                   
+       101 02/19/24, 09:00AM          101 Wesley Tanner                         
+817-555-1193  Michael Smith                                                     
+                                                                                
+       102 02/19/24, 09:00AM          100 Brenda Rhodes                         
+214-555-1234  Janice May                                                        
+                                                                                
+       103 02/19/24, 10:00AM           15 Jeff Miner                            
+469--55-5-89  Michael Smith                                                     
+                                                                                
+
+  ApptID        Date/Time       Patient               Patient                   
+---------- ------------------- ---------- -------------------------------       
+    Phone        Provider                                                       
+------------- ---------------                                                   
+       104 02/19/24, 10:30AM           77 Kim Jackson                           
+817-555-4911  Kay Jones                                                         
+                                                                                
+       105 02/19/24, 10:30AM          119 Mary Vaughn                           
+817-555-2334  Michael Smith                                                     
+                                                                                
+       106 02/19/24, 10:30AM           97 Chris Mancha                          
+469-555-3440  Ray Schultz                                                       
+                                                                                
+
+  ApptID        Date/Time       Patient               Patient                   
+---------- ------------------- ---------- -------------------------------       
+    Phone        Provider                                                       
+------------- ---------------                                                   
+       107 02/19/24, 11:30AM           28 Renee Walker                          
+214-555-9285  Ray Schultz                                                       
+                                                                                
+       108 02/21/24, 11:30AM          105 Johnny Redmond                        
+214-555-1084  Michael Smith                                                     
+                                                                                
+       109 02/19/24, 02:00PM           84 James Clayton                         
+214-555-9285  Janice May                                                        
+                                                                                
+
+  ApptID        Date/Time       Patient               Patient                   
+---------- ------------------- ---------- -------------------------------       
+    Phone        Provider                                                       
+------------- ---------------                                                   
+       110 02/20/24, 08:30AM           84 James Clayton                         
+214-555-9285  Ray Schultz                                                       
+                                                                                
+       111 02/20/24, 08:30AM           23 Shelby Davis                          
+817-555-1198  Janice May                                                        
+                                                                                
+       112 02/21/24, 09:00AM          120 Amanda Green                          
+--            Michael Smith                                                     
+                                                                                
+
+12 rows selected.
+
+SQL> 
+SQL> --7. List the provider ID, provider first name, provider last name, and count of appointments for each
+SQL> --provider. Sort by count in descending order. Use the following column headings: Provider ID,
+SQL> --First Name, Last Name, Appt Count.
+SQL> SELECT
+  2  	 pr.ProvID AS "Provider ID",
+  3  	 pr.ProviderFName AS "First Name",
+  4  	 pr.ProviderLName AS "Last Name",
+  5  	 COUNT(ad.ApptID) AS "Appt Count"
+  6  FROM
+  7  	 PROVIDER_oxh pr
+  8  JOIN
+  9  	 APPOINTMENT_oxh ad ON pr.ProvID = ad.ProvID
+ 10  GROUP BY
+ 11  	 pr.ProvID, pr.ProviderFName, pr.ProviderLName
+ 12  ORDER BY
+ 13  	 "Appt Count" DESC;
+
+Provider ID   First Name       Last Name    Appt Count                          
+----------- --------------- --------------- ----------                          
+          2 Michael         Smith                    5                          
+          3 Ray             Schultz                  3                          
+          5 Janice          May                      3                          
+          1 Kay             Jones                    1                          
+
+SQL> 
+SQL> --8. List the provider ID, provider first name and last name (combined into one column), and total rate
+SQL> --charged by each provider. Format the total rate as currency. Sort by total rate in descending order.
+SQL> --Use the following column headings: Provider ID, Name, Total Charges.
+SQL> SELECT
+  2  	 pr.ProvID AS "Provider ID",
+  3  	 pr.ProviderFName || ' ' || pr.ProviderLName AS "Name",
+  4  	 TO_CHAR(SUM(TreatmentRate), '$999,999.99') AS "Total Charges"
+  5  FROM
+  6  	 PROVIDER_oxh pr
+  7  JOIN
+  8  	 APPOINTMENT_oxh ap ON pr.ProvID = ap.ProvID
+  9  JOIN
+ 10  	 TREATMENT_oxh ad ON ap.ApptID = ApptID
+ 11  GROUP BY
+ 12  	 pr.ProvID, pr.ProviderFName, pr.ProviderLName
+ 13  ORDER BY
+ 14  	 SUM(TreatmentRate) DESC;
+
+Provider ID      Name       Total Charges                                       
+----------- --------------- -------------                                       
+          2 Michael Smith      $4,375.00                                        
+          3 Ray Schultz        $2,625.00                                        
+          5 Janice May         $2,625.00                                        
+          1 Kay Jones            $875.00                                        
+
+SQL> 
+SQL> --9. For each appointment, list the appointment ID, appointment date/time, count of treatment codes,
+SQL> --and total rate charged. Sort by total charge then by appointment ID, both in descending order.
+SQL> --Format the rate as currency. Use the following column headings: ApptID, Date/Time,
+SQL> --TreatmentCount, TotalCharge
+SQL> SELECT
+  2  	 ap.ApptID AS "ApptID",
+  3  	 TO_CHAR(ap.ApptDateTime, 'MM/DD/YY, HH:MIAM') AS "Date/Time",
+  4  	 COUNT(ad.TreatmentCode) AS "TreatmentCount",
+  5  	 TO_CHAR(SUM(t.TreatmentRate), '$999,999.99') AS "TotalCharge"
+  6  FROM
+  7  	 APPOINTMENT_oxh ap
+  8  JOIN
+  9  	 APPTDETAIL_oxh ad ON ap.ApptID = ad.ApptID
+ 10  JOIN
+ 11  	 TREATMENT_oxh t ON ad.TreatmentCode = t.TreatmentCode
+ 12  GROUP BY
+ 13  	 ap.ApptID, ap.ApptDateTime
+ 14  ORDER BY
+ 15  	 SUM(t.TreatmentRate) DESC, ap.ApptID DESC;
+
+  ApptID        Date/Time      TreatmentCount TotalCharge                       
+---------- ------------------- -------------- ------------                      
+       111 02/20/24, 08:30AM                3      $355.00                      
+       101 02/19/24, 09:00AM                3      $355.00                      
+       112 02/21/24, 09:00AM                5      $345.00                      
+       110 02/20/24, 08:30AM                1      $110.00                      
+       106 02/19/24, 10:30AM                1      $110.00                      
+       109 02/19/24, 02:00PM                2       $80.00                      
+       103 02/19/24, 10:00AM                2       $80.00                      
+       102 02/19/24, 09:00AM                2       $80.00                      
+       108 02/21/24, 11:30AM                1       $60.00                      
+       107 02/19/24, 11:30AM                1       $60.00                      
+       104 02/19/24, 10:30AM                1       $60.00                      
+
+  ApptID        Date/Time      TreatmentCount TotalCharge                       
+---------- ------------------- -------------- ------------                      
+       105 02/19/24, 10:30AM                1       $45.00                      
+
+12 rows selected.
+
+SQL> 
+SQL> --10.  List the block code, treatment code, treatment description, and treatment rate for all rows in the
+SQL> --Treatment table. Sort by block code then by treatment code, both in ascending order. Format the
+SQL> --rate as currency. Use the following column headings: Block_Code, Treatment_Code,
+SQL> --Treatment_Desc, Rate.
+SQL> SELECT
+  2  	 BlockCode AS "Block_Code",
+  3  	 TreatmentCode AS "Treatment_Code",
+  4  	 TreatmentDesc AS "Treatment_Desc",
+  5  	 TO_CHAR(TreatmentRate, '$999,999.99') AS "Rate"
+  6  FROM
+  7  	 TREATMENT_oxh
+  8  ORDER BY
+  9  	 BlockCode ASC,
+ 10  	 TreatmentCode ASC;
+
+Block_Code Treatment_Code      Treatment_Desc           Rate                    
+---------- -------------- ------------------------- ------------                
+L1         CI1            Cortisone Injection 1           $50.00                
+L1         CI2            Cortizone Injection 2          $100.00                
+L1         NP             New Patient                     $45.00                
+L1         PSF            Post-Surgery Follow Up          $30.00                
+L2         BI             Back Injury                     $60.00                
+L2         GBP            General Back Pain               $60.00                
+L2         HP             Hip Pain                        $60.00                
+L2         SR             Suture Removal                  $50.00                
+L2         XR             X-Ray                          $250.00                
+L3         PT30           Physical Therapy 30             $60.00                
+L4         PT60           Physical Therapy 60            $110.00                
+
+11 rows selected.
+
+SQL> 
+SQL> --11. For each appointment, list the patient ID, patient last name, appointment ID, appointment date
+SQL> --(without the time), and provider last name. Sort in ascending order by patient ID. Use the following
+SQL> --column headings: Patient ID, Last Name, Appt ID, Appt Date, Provider.
+SQL> SELECT
+  2  	 p.PatientID AS "Patient ID",
+  3  	 p.PatientLName AS "Last Name",
+  4  	 ap.ApptID AS "Appt ID",
+  5  	 TO_CHAR(ap.ApptDateTime, 'MM/DD/YYYY') AS "Appt Date",
+  6  	 pr.ProviderLName AS "Provider"
+  7  FROM
+  8  	 PATIENT_oxh p
+  9  JOIN
+ 10  	 APPOINTMENT_oxh ap ON p.PatientID = ap.PatientID
+ 11  JOIN
+ 12  	 PROVIDER_oxh pr ON ap.ProvID = pr.ProvID
+ 13  ORDER BY
+ 14  	 p.PatientID ASC;
+
+Patient ID    Last Name       Appt ID Appt Date     Provider                    
+---------- --------------- ---------- ---------- ---------------                
+        15 Miner                  103 02/19/2024 Smith                          
+        23 Davis                  111 02/20/2024 May                            
+        28 Walker                 107 02/19/2024 Schultz                        
+        77 Jackson                104 02/19/2024 Jones                          
+        84 Clayton                110 02/20/2024 Schultz                        
+        84 Clayton                109 02/19/2024 May                            
+        97 Mancha                 106 02/19/2024 Schultz                        
+       100 Rhodes                 102 02/19/2024 May                            
+       101 Tanner                 101 02/19/2024 Smith                          
+       105 Redmond                108 02/21/2024 Smith                          
+       119 Vaughn                 105 02/19/2024 Smith                          
+
+Patient ID    Last Name       Appt ID Appt Date     Provider                    
+---------- --------------- ---------- ---------- ---------------                
+       120 Green                  112 02/21/2024 Smith                          
+
+12 rows selected.
+
+SQL> 
+SQL> --12. List the appointment ID, appointment date/time, and total rate charged for each appointment that
+SQL> --has been paid in full. Format the total rate as currency. Sort by total rate charged in descending
+SQL> --order. Use the following column headings: Appt ID, Date/Time, Amt Paid.
+SQL> SELECT
+  2  	 ap.ApptID AS "Appt ID",
+  3  	 TO_CHAR(ap.ApptDateTime, 'MM/DD/YY, HH:MIAM') AS "Date/Time",
+  4  	 TO_CHAR(SUM(t.TreatmentRate), '$999,999.99') AS "Amt Paid"
+  5  FROM
+  6  	 APPOINTMENT_oxh ap
+  7  JOIN
+  8  	 APPTDETAIL_oxh ad ON ap.ApptID = ad.ApptID
+  9  JOIN
+ 10  	 TREATMENT_oxh t ON ad.TreatmentCode = t.TreatmentCode
+ 11  WHERE
+ 12  	 PmtStatus = 'Paid in Full'
+ 13  GROUP BY
+ 14  	 ap.ApptID, ap.ApptDateTime
+ 15  ORDER BY
+ 16  	 SUM(t.TreatmentRate) DESC;
+
+no rows selected
+
+SQL> 
+SQL> 
+SQL> --13. List the percentage of appointments that are assigned to an insurance company. Format the
+SQL> --percentage as ##.#% (e.g., 24.7%). Use the following column headin: Percentage with Insurance.
+SQL> SELECT
+  2  	 TO_CHAR(
+  3  	     (COUNT(CASE WHEN InsCoID IS NOT NULL THEN 1 END) * 100.0) / COUNT(*),
+  4  	     '99.9'
+  5  	 ) || '%' AS "Percentage with Insurance"
+  6  FROM
+  7  	 APPOINTMENT_oxh ap;
+
+Percen                                                                          
+------                                                                          
+ 75.0%                                                                          
+
+SQL> 
+SQL> --14. List the average rate charged for all treatment codes in the treatment code table, formatted as
+SQL> --currency. Use Avg_Rate as the column heading.
+SQL> SELECT
+  2  	 TO_CHAR(AVG(TreatmentRate), '$999,999.99') AS "Avg_Rate"
+  3  FROM
+  4  	 TREATMENT_oxh;
+
+Avg_Rate                                                                        
+------------                                                                    
+      $79.55                                                                    
+
+SQL> 
+SQL> --15. List the appointment ID, appointment date, patient last name, and total minutes for each
+SQL> --appointment. Format the total minutes as ‘## Minutes’ (e.g., 25 Minutes). Sort by appointment date
+SQL> --and use the following column headings: ApptID, Date, Patient, Duration
+SQL> SELECT
+  2  	 ap.ApptID AS "ApptID",
+  3  	 TO_CHAR(ap.ApptDateTime, 'MM/DD/YY') AS "Date",
+  4  	 p.PatientLName AS "Patient",
+  5  	 SUM(bc.BlockMinutes) || ' Minutes' AS "Duration"
+  6  FROM
+  7  	 APPOINTMENT_oxh ap
+  8  JOIN
+  9  	 PATIENT_oxh p ON ap.PatientID = p.PatientID
+ 10  JOIN
+ 11  	 APPTDETAIL_oxh ad ON ap.ApptID = ad.ApptID
+ 12  JOIN
+ 13  	 BlockCode_oxh bc ON BlockCode = BlockCode
+ 14  GROUP BY
+ 15  	 ap.ApptID, ap.ApptDateTime, p.PatientLName
+ 16  ORDER BY
+ 17  	 ap.ApptDateTime;
+
+  ApptID   Date         Patient                                                 
+---------- -------- ---------------                                             
+Duration                                                                        
+------------------------------------------------                                
+       101 02/19/24 Tanner                                                      
+375 Minutes                                                                     
+                                                                                
+       102 02/19/24 Rhodes                                                      
+250 Minutes                                                                     
+                                                                                
+       103 02/19/24 Miner                                                       
+250 Minutes                                                                     
+                                                                                
+
+  ApptID   Date         Patient                                                 
+---------- -------- ---------------                                             
+Duration                                                                        
+------------------------------------------------                                
+       104 02/19/24 Jackson                                                     
+125 Minutes                                                                     
+                                                                                
+       105 02/19/24 Vaughn                                                      
+125 Minutes                                                                     
+                                                                                
+       106 02/19/24 Mancha                                                      
+125 Minutes                                                                     
+                                                                                
+
+  ApptID   Date         Patient                                                 
+---------- -------- ---------------                                             
+Duration                                                                        
+------------------------------------------------                                
+       107 02/19/24 Walker                                                      
+125 Minutes                                                                     
+                                                                                
+       109 02/19/24 Clayton                                                     
+250 Minutes                                                                     
+                                                                                
+       110 02/20/24 Clayton                                                     
+125 Minutes                                                                     
+                                                                                
+
+  ApptID   Date         Patient                                                 
+---------- -------- ---------------                                             
+Duration                                                                        
+------------------------------------------------                                
+       111 02/20/24 Davis                                                       
+375 Minutes                                                                     
+                                                                                
+       112 02/21/24 Green                                                       
+625 Minutes                                                                     
+                                                                                
+       108 02/21/24 Redmond                                                     
+125 Minutes                                                                     
+                                                                                
+
+12 rows selected.
+
+SQL> 
+SQL> --16. List the appointment ID, treatment code, treatment description, block minutes, and rate of the
+SQL> --treatment with the lowest rate in each appointment. Format the rate as currency and use the
+SQL> --following column headings: ApptID, TreatmentCode, Description, Minutes, Rate.
+SQL> WITH MinRates AS (
+  2  	 SELECT
+  3  	     ad.ApptID,
+  4  	     MIN(t.TreatmentRate) AS MinRate
+  5  	 FROM
+  6  	     APPTDETAIL_oxh ad
+  7  	 JOIN
+  8  	     TREATMENT_oxh t ON ad.TreatmentCode = t.TreatmentCode
+  9  	 GROUP BY
+ 10  	     ad.ApptID
+ 11  )
+ 12  SELECT
+ 13  	 ad.ApptID AS "ApptID",
+ 14  	 ad.TreatmentCode AS "TreatmentCode",
+ 15  	 t.TreatmentDesc AS "Description",
+ 16  	 bc.BlockMinutes AS "Minutes",
+ 17  	 TO_CHAR(t.TreatmentRate, '$999,999.99') AS "Rate"
+ 18  FROM
+ 19  	 APPTDETAIL_oxh ad
+ 20  JOIN
+ 21  	 TREATMENT_oxh t ON ad.TreatmentCode = t.TreatmentCode
+ 22  JOIN
+ 23  	 BlockCode_oxh bc ON t.BlockCode = bc.BlockCode
+ 24  	 MinRates mr ON ad.ApptID = mr.ApptID AND t.TreatmentRate = mr.MinRate
+ 25  ORDER BY
+ 26  	 ad.ApptID;
+    MinRates mr ON ad.ApptID = mr.ApptID AND t.TreatmentRate = mr.MinRate
+    *
+ERROR at line 24:
+ORA-00933: SQL command not properly ended 
+
+
+SQL> 
+SQL> --17. List the treatment code, treatment description, block minutes, and rate for the treatments with a rate
+SQL> --greater than the average treatment rate. Format the price as currency. Use the following column
+SQL> --headings: Treatment Code, Description, Minutes, Rate
+SQL> WITH AvgRate AS (
+  2  	 SELECT AVG(TreatmentRate) AS AverageRate
+  3  	 FROM TREATMENT_oxh
+  4  )
+  5  SELECT
+  6  	 t.TreatmentCode AS "Treatment Code",
+  7  	 t.TreatmentDesc AS "Description",
+  8  	 bc.BlockMinutes AS "Minutes",
+  9  	 TO_CHAR(t.TreatmentRate, '$999,999.99') AS "Rate"
+ 10  FROM
+ 11  	 TREATMENT_oxh t
+ 12  JOIN
+ 13  	 BlockCode_oxh bc ON t.BlockCode = bc.BlockCode  -- Assuming BlockCode exists in TREATMENT_oxh
+ 14  JOIN
+ 15  	 AvgRate ar ON t.TreatmentRate > ar.AverageRate
+ 16  ORDER BY
+ 17  	 t.TreatmentCode;
+
+Trea        Description           Minutes     Rate                              
+---- ------------------------- ---------- ------------                          
+CI2  Cortizone Injection 2             15      $100.00                          
+PT60 Physical Therapy 60               60      $110.00                          
+XR   X-Ray                             20      $250.00                          
+
+SQL> 
+SQL> --18. List the appointment ID, appointment date, patient ID, patient last name, and patient phone number
+SQL> --for all appointments on or before 2/20/24. Sort by appointment date then by patient ID, both in
+SQL> --ascending order. Format the date as “mm-dd-yyyy” (no time) and use the following column
+SQL> --headings: ApptID, Date, PatientID, Name, Phone.
+SQL> SELECT
+  2  	 ap.ApptID AS "ApptID",
+  3  	 TO_CHAR(ap.ApptDateTime, 'MM-DD-YYYY') AS "Date",
+  4  	 p.PatientID AS "PatientID",
+  5  	 p.PatientLName AS "Name",
+  6  	 p.PatientPhone AS "Phone"
+  7  FROM
+  8  	 APPOINTMENT_oxh ap
+  9  JOIN
+ 10  	 PATIENT_oxh p ON ap.PatientID = p.PatientID
+ 11  WHERE
+ 12  	 ap.ApptDateTime <= TO_DATE('02-20-2024', 'MM-DD-YYYY')
+ 13  ORDER BY
+ 14  	 ap.ApptDateTime ASC, p.PatientID ASC;
+
+  ApptID   Date        PatientID      Name           Phone                      
+---------- ---------- ---------- --------------- -------------                  
+       102 02-19-2024        100 Rhodes          2145551234                     
+       101 02-19-2024        101 Tanner          8175551193                     
+       103 02-19-2024         15 Miner           469-555-8918                   
+       104 02-19-2024         77 Jackson         8175554911                     
+       106 02-19-2024         97 Mancha          4695553440                     
+       105 02-19-2024        119 Vaughn          8175552334                     
+       107 02-19-2024         28 Walker          2145559285                     
+       109 02-19-2024         84 Clayton         2145559285                     
+
+8 rows selected.
+
+SQL> 
+SQL> --19. List the patient ID, first name, last name, and phone number of all patients whose first or last
+SQL> --names start with the letter ‘J’ and sort by patient ID. Format the phone number as ‘###-###-####’
+SQL> --using concatenation and the SUBSTR function. Use the following column headings: PatientID,
+SQL> --First Name, Last Name, Phone.
+SQL> SELECT
+  2  	 p.PatientID AS "PatientID",
+  3  	 p.PatientFName AS "First Name",
+  4  	 p.PatientLName AS "Last Name",
+  5  	 SUBSTR(p.PatientPhone, 1, 3) || '-' ||
+  6  	 SUBSTR(p.PatientPhone, 4, 3) || '-' ||
+  7  	 SUBSTR(p.PatientPhone, 7, 4) AS "Phone"
+  8  FROM
+  9  	 PATIENT_oxh p
+ 10  WHERE
+ 11  	 p.PatientFName LIKE 'J%' OR p.PatientLName LIKE 'J%'
+ 12  ORDER BY
+ 13  	 p.PatientID;
+
+ PatientID   First Name       Last Name        Phone                            
+---------- --------------- --------------- -------------                        
+        15 Jeff            Miner           469--55-5-89                         
+        77 Kim             Jackson         817-555-4911                         
+        84 James           Clayton         214-555-9285                         
+       105 Johnny          Redmond         214-555-1084                         
+
+SQL> 
+SQL> --20.  List the appointment status code, status description, and count of appointments for each status. Sort
+SQL> --by count of appointments in descending order, and use the following column headings: Status
+SQL> --Code, Description, Appt Count.
+SQL> SELECT
+  2  	 appt.apptstatuscode AS "Status Code",
+  3  	 s.apptstatusdesc AS "Description",
+  4  	 COUNT(appt.ApptID) AS "Appt Count"
+  5  FROM
+  6  	 APPOINTMENT_oxh appt
+  7  JOIN
+  8  	 APPTSTATUS_OXH s ON appt.apptstatuscode = s.apptstatuscode
+  9  GROUP BY
+ 10  	 appt.apptstatuscode, s.apptstatusdesc
+ 11  ORDER BY
+ 12  	 "Appt Count" DESC;
+
+St        Description        Appt Count                                         
+-- ------------------------- ----------                                         
+CM Complete                           7                                         
+CN Confirmed                          3                                         
+NC Not Confirmed                      2                                         
+
+SQL> 
+SQL> --Stop logging to the output (.txt) file
+SQL> set echo off
